@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+
+{% block title %}Scan QR Code{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 text-center">
+            <h2 class="mb-4">Scan Student ID QR Code</h2>
+            <div class="card">
+                <div class="card-body">
+                    <div id="reader" style="width: 100%; min-height: 300px; border: 2px dashed #ccc; margin: 0 auto;"></div>
+                    <div id="scanResult" class="mt-3"></div>
+                </div>
+            </div>
+            <div class="mt-3">
+                <button id="startScanner" class="btn btn-primary">Start Scanner</button>
+                <button id="stopScanner" class="btn btn-secondary" disabled>Stop Scanner</button>
+            </div>
+            <div id="studentInfo" class="mt-4"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Include html5-qrcode library -->
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+<script>
+let html5QrCode;
+
+document.addEventListener('DOMContentLoaded', function() {
+    const startButton = document.getElementById('startScanner');
+    const stopButton = document.getElementById('stopScanner');
+    const resultContainer = document.getElementById('scanResult');
+    const studentInfo = document.getElementById('studentInfo');
+    
+    // Initialize the scanner
+    function onScanSuccess(decodedText, decodedResult) {
+        // Stop the scanner after successful scan
+        html5QrCode.stop().then(() => {
+            resultContainer.innerHTML = `
+                <div class="alert alert-success">
+                    <strong>Scanned:</strong> ${decodedText}
+                </div>
+            `;
+            
+            // Send the scanned data to the server
+            fetch('/scan', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ qr_data: decodedText })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    studentInfo.innerHTML = `
+                        <div class="alert alert-success">
+                            <h4>Key ${data.action === 'ISSUED' ? 'Issued' : 'Returned'}</h4>
+                            <p>Room: ${data.room_number}</p>
+                            <p>Student: ${data.student_name}</p>
+                            <p>Time: ${new Date(data.timestamp).toLocaleString()}</p>
+                        </div>
+                    `;
+                    
+                    // Auto-restart scanner after 3 seconds
+                    setTimeout(() => {
+                        startScanner();
+                    }, 3000);
+                } else {
+                    studentInfo.innerHTML = `
+                        <div class="alert alert-danger">
+                            <h4>Error</h4>
+                            <p>${data.message}</p>
+                        </div>
+                    `;
+                    
+                    // Auto-restart scanner after 3 seconds
+                    setTimeout(() => {
+                        startScanner();
+                    }, 3000);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                studentInfo.innerHTML = `
+                    <div class="alert alert-danger">
+                        <h4>Error</h4>
+                        <p>Failed to process QR code. Please try again.</p>
+                    </div>
+                `;
+                
+                // Auto-restart scanner after 3 seconds
+                setTimeout(() => {
+                    startScanner();
+                }, 3000);
+            });
+        });
+    }
+
+    function onScanFailure(error) {
+        // Handle scan failure
+        console.warn(`Code scan error = ${error}`);
+    }
+
+    function startScanner() {
+        // Clear previous results
+        resultContainer.innerHTML = '';
+        studentInfo.innerHTML = '';
+        
+        // Initialize the scanner
+        html5QrCode = new Html5Qrcode("reader");
+        
+        // Start scanning
+        html5QrCode.start(
+            { facingMode: "environment" },
+            {
+                fps: 10,
+                qrbox: { width: 250, height: 250 }
+            },
+            onScanSuccess,
+            onScanFailure
+        )
+        .then(() => {
+            startButton.disabled = true;
+            stopButton.disabled = false;
+        })
+        .catch(err => {
+            console.error("Error starting scanner:", err);
+            resultContainer.innerHTML = `
+                <div class="alert alert-danger">
+                    Error starting scanner: ${err.message}
+                </div>
+            `;
+        });
+    }
+
+    function stopScanner() {
+        if (html5QrCode) {
+            html5QrCode.stop()
+                .then(() => {
+                    startButton.disabled = false;
+                    stopButton.disabled = true;
+                    resultContainer.innerHTML = `
+                        <div class="alert alert-info">
+                            Scanner stopped
+                        </div>
+                    `;
+                })
+                .catch(err => {
+                    console.error("Error stopping scanner:", err);
+                });
+        }
+    }
+
+    // Event listeners
+    startButton.addEventListener('click', startScanner);
+    stopButton.addEventListener('click', stopScanner);
+    
+    // Auto-start the scanner when the page loads
+    startScanner();
+});
+</script>
+{% endblock %}

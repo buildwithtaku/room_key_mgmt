@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-5">
+    <h2>Test QR Scanner</h2>
+    <div class="card">
+        <div class="card-body">
+            <h5>Upload QR Code Image</h5>
+            <input type="file" id="qr-file-input" accept="image/*" class="form-control">
+            <canvas id="test-canvas" style="display:none;"></canvas>
+            <div id="test-result" class="mt-3"></div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+<script>
+document.getElementById('qr-file-input').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    
+    const reader = new FileReader();
+    reader.onload = function(event) {
+        const img = new Image();
+        img.onload = function() {
+            const canvas = document.getElementById('test-canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = img.width;
+            canvas.height = img.height;
+            ctx.drawImage(img, 0, 0);
+            
+            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const code = jsQR(imageData.data, imageData.width, imageData.height);
+            
+            if (code) {
+                document.getElementById('test-result').innerHTML = 
+                    '<div class="alert alert-success">QR Code Found: ' + code.data + '</div>';
+                
+                // Send to backend
+                fetch('/scan', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({qr_data: code.data})
+                })
+                .then(r => r.json())
+                .then(data => {
+                    alert(data.message);
+                });
+            } else {
+                document.getElementById('test-result').innerHTML = 
+                    '<div class="alert alert-danger">No QR Code found in image</div>';
+            }
+        };
+        img.src = event.target.result;
+    };
+    reader.readAsDataURL(file);
+});
+</script>
+{% endblock %}

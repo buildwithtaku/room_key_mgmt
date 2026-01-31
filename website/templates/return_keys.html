@@ -1,0 +1,39 @@
+{%extends "base.html"%}
+
+{%block title%}Return Keys{%endblock%}
+
+{%block content%} <h3>This is the Keys Return's page </h3> 
+
+<div class="container mt-4">
+    <h2 class="mb-4">Return Keys</h2>
+
+    <!-- Flash messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <form method="POST">
+        <div class="row g-3">
+            {% for key in keys %}
+            <div class="col-md-3 col-sm-6">
+                <div class="card text-center h-100">
+                    <div class="card-body d-flex flex-column justify-content-center">
+                        <h5 class="card-title">Room {{ key.room_number }}</h5>
+                        <button type="submit" name="key_id" value="{{ key.id }}" class="btn btn-primary mt-2">
+                            Return
+                        </button>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </form>
+</div>
+{%endblock%}

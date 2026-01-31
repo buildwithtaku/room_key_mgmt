@@ -1,0 +1,60 @@
+{%extends "base.html"%}
+
+{%block title%}Sign Up{%endblock%}
+
+{%block content%} 
+<form method="POST">
+    <h3 align="center">Register New Member</h3>
+    <div class="form-group">
+        <label for="username">Username</label>
+        <input 
+        type="text" 
+        class="form-control" 
+        id="username" 
+        placeholder="Enter Username"
+        name="username" required>
+    </div>
+    <br>
+    <div class="form-group">
+        <label for="firstname">First Name</label>
+        <input 
+        type="text" 
+        class="form-control" 
+        id="firstname" 
+        placeholder="Enter First name"
+        name="firstname" required>
+    </div>
+    <br>
+    <div class="form-group">
+        <label for="lastname">Last Name</label>
+        <input 
+        type="text" 
+        class="form-control" 
+        id="lastname" 
+        placeholder="Enter Last name"
+        name="lastname" required>
+    </div>
+    <br>
+    <div class="form-group">
+        <label for="password">Password</label>
+        <input 
+        type="text" 
+        class="form-control" 
+        id="password" 
+        placeholder="Enter Password"
+        name="password" required>
+    </div>
+    <br>
+    <div class="form-group">
+        <label for="password1">Password (Confirm)</label>
+        <input 
+        type="text" 
+        class="form-control" 
+        id="password1" 
+        placeholder="Enter Password"
+        name="password1" required>
+    </div>
+    <br>
+    <button type="submit" class="btn btn-primary">Sign Up</button>
+</form>
+{%endblock%}
