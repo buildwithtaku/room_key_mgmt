@@ -100,17 +100,13 @@ class KeyLog(db.Model):
     action = db.Column(db.Enum(KeyAction), nullable=False)
     timestamp = db.Column(db.DateTime, default=datetime.utcnow,nullable=False)
     
-    def __init__(self, key_id: int, student_id: int, duty_session_id: int, 
+    def __init__(self, key_id: int, student_id: int,room_number:str , duty_session_id: int, 
                  action: 'KeyAction' = KeyAction.ISSUED, timestamp: Optional[datetime] = None):
         self.key_id = key_id
         self.student_id = student_id
         self.duty_session_id = duty_session_id
+        self.room_number = room_number
         self.action = action
         self.timestamp = timestamp or datetime.utcnow()
         
-        key = Key.query.get(key_id)
-        if key:
-            self.room_number = key.room_number
-        else:
-            self.room_number = "UNKNOWN"
     
