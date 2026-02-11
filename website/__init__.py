@@ -1,26 +1,37 @@
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager
-from typing import Optional
-from flask import Flask
 from flask_mail import Mail
+from typing import Optional
+from dotenv import load_dotenv
+from flask import Flask
 
 from os import path
 import os
 
+load_dotenv() # Load environment variables from .env file
 
 db=SQLAlchemy()
 mail = Mail()
 def create_app():
     # Initialize Flask app
     app = Flask(__name__)
+    
+    # Basic configuration - secret key, database URI, mail settings
     app.config['SECRET_KEY'] = 'your_secret_key_here'
     app.config['SQLALCHEMY_DATABASE_URI']='sqlite:///students_keys.db'
     app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+    
+    # Mail configuration - using Gmail SMTP server
     app.config['MAIL_SERVER'] = 'smtp.gmail.com'
     app.config['MAIL_PORT'] = 587
     app.config['MAIL_USE_TLS'] = True
     app.config['MAIL_USERNAME'] = os.environ.get('EMAIL_USER')
     app.config['MAIL_PASSWORD'] = os.environ.get('EMAIL_PASS')
+    app.config['MAIL_DEFAULT_SENDER'] = os.environ.get('EMAIL_USER')
+    
+    # Debug email configuration (remove in production)
+    print(f"📧 Email configured: {app.config['MAIL_USERNAME']}")
+    print(f"📧 Email password set: {'Yes' if app.config['MAIL_PASSWORD'] else 'No'}")
     
     db.init_app(app)
     mail.init_app(app)

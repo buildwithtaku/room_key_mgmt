@@ -13,6 +13,30 @@
     </div>
 </div>
 
+<section>
+    <div>
+        <table  class="table table-hover">
+            <thead>
+                <tr>
+                    <th scope="col" style="color: black">room number</th>
+                    <th scope="col" style="color: black">description</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for logs in recent_logs %}
+
+                <tr>
+                    <td>{{ logs.room_number }}</td>
+                    <td>{{ logs.action.value }}</td>
+                </tr>
+
+            </tbody>
+            {% endfor %}
+        </table>
+    </div>
+</section>
+
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
 <script>
 document.getElementById('qr-file-input').addEventListener('change', function(e) {

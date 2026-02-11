@@ -1,6 +1,4 @@
-# website/keys.py
-
-from flask import Blueprint, jsonify, request, flash, redirect, url_for
+from flask import Blueprint, jsonify, request, flash, redirect, url_for, render_template
 from .models import Key, KeyLog, Student, db, DutySession
 from flask_login import login_required, current_user
 from flask_mail import Message
@@ -12,64 +10,84 @@ keys = Blueprint('keys', __name__)
 @keys.route('/scan', methods=['POST'])
 @login_required
 def scan_qr():
-    # Ensure the request contains JSON data
+    """
+    Handles QR code scanning for key check-in/check-out.
+    Accepts JSON with 'qr_data' containing student ID.
+    """
+    # Validate request content type
     if not request.is_json: 
-        return jsonify({'error': 'Invalid input'}), 400
+        return jsonify({'status': 'error', 'message': 'Content-Type must be application/json'}), 400
     
-    #store the QR data that was scanned
+    # Extract QR data
     data = request.get_json()
-    qr_data = int(data.get('qr_data'))
+    qr_data = data.get('qr_data')
     
-    # Validate QR data
+    # Validate QR data presence
     if not qr_data:
         return jsonify({'status': 'error', 'message': 'No QR data provided'}), 400
     
+    # Validate QR data format (must be integer student ID)
     try:
-        qr_data = int(qr_data)
-    except ValueError:
-        return jsonify({'status': 'error', 'message': 'Invalid student ID format'}), 400
+        student_id = int(qr_data)
+    except (ValueError, TypeError):
+        return jsonify({'status': 'error', 'message': 'Invalid student ID format. Must be numeric.'}), 400
     
-    print("SCAN HIT:", qr_data)
+    print(f"[SCAN] Processing student ID: {student_id}")
 
-    # Assuming QR code contains student_id
-    student = Student.query.filter_by(student_id=qr_data).first()
+    # Verify student exists
+    student = Student.query.filter_by(student_id=student_id).first()
     if not student:
-        return jsonify({'status':'error','message': 'Student not found'}), 404
+        return jsonify({
+            'status': 'error',
+            'message': f'Student with ID {student_id} not found in system'
+        }), 404
 
-    # Get the current active duty session
+    # Verify active duty session
     duty_session = DutySession.query.filter_by(
         staff_id=current_user.id, 
         end_time=None
     ).order_by(DutySession.start_time.desc()).first() # type: ignore
 
     if not duty_session:
-        return jsonify({'error': 'No active duty session'}), 400
+        return jsonify({
+            'status': 'error',
+            'message': 'No active duty session. Please start a duty session first.'
+        }), 400
 
-    # Find the key for the student's room
+    # Find key for student's room
     key = Key.query.filter_by(room_number=student.room_number).first()
     if not key:
-        return jsonify({'status':'error','message': 'Key not found for this room'}), 404
+        return jsonify({
+            'status': 'error',
+            'message': f'No key found for room {student.room_number}'
+        }), 404
 
-    # Check the last action for this key
-    last_log = KeyLog.query.filter_by(key_id=key.id).order_by(KeyLog.timestamp.desc()).first() # type: ignore
+    # Get last action for this key
+    last_log = KeyLog.query.filter_by(
+        key_id=key.id
+    ).order_by(KeyLog.timestamp.desc()).first() # type: ignore
 
-    # If key was returned, issue it.
-    # If key was issued, notify the last student who took it.
-    # If no log exists, issue the key.
+    # CASE 1: Key is available (returned or never issued)
     if not last_log or last_log.action == KeyLog.KeyAction.RETURNED:
         
-        #tell the staff member that the key has been issued
-        message = f'Key for room {key.room_number} has been issued to {student.fname} {student.lname}'
+        message = f'Key for room {key.room_number} issued to {student.fname} {student.lname}'
+        print(f"[SCAN] {message}")
         
-        # Notify other roommates when a key is taken
-        send_key_issued_notification(student, key.room_number)
+        # Notify roommates
+        try:
+            send_key_issued_notification(student, key.room_number)
+        except Exception as e:
+            print(f"[WARNING] Failed to send notification: {str(e)}")
         
-        # Create new key log for issuance
-        new_log = KeyLog(key_id=key.id, 
-                         student_id=student.student_id, 
-                         duty_session_id=duty_session.id, 
-                         action=KeyLog.KeyAction.ISSUED, 
-                         timestamp=datetime.utcnow())
+        # Create issuance log
+        new_log = KeyLog(
+            key_id=key.id, 
+            student_id=student.student_id, 
+            duty_session_id=duty_session.id, 
+            room_number=key.room_number,
+            action=KeyLog.KeyAction.ISSUED, 
+            timestamp=datetime.utcnow()
+        )
         db.session.add(new_log)
         db.session.commit()
         
@@ -77,95 +95,99 @@ def scan_qr():
         return jsonify({
             'status': 'success',
             'message': message,
-            'action': "ISSUED",
+            'action': 'ISSUED',
             'room_number': key.room_number,
             'student_name': f'{student.fname} {student.lname}',
             'timestamp': datetime.utcnow().isoformat()
-        })
+        }), 200
         
+    # CASE 2: Key is already issued
     else:
-        # Key is already issued
-        message= f'Key for room {key.room_number} is already issued and cannot be issued again.'
+        current_holder = last_log.student
+        message = f'Key for room {key.room_number} is already issued to {current_holder.fname} {current_holder.lname}'
+        print(f"[SCAN] {message}")
         
-        # If , notify the last student who took it
-        # if last_log.student_id != student.student_id:
-        send_key_wanted_notification(last_log.student, key.room_number)
+        # Notify current holder that someone wants the key
+        try:
+            send_key_wanted_notification(student, key.room_number)
+        except Exception as e:
+            print(f"[WARNING] Failed to send notification: {str(e)}")
         
-        # Flash message for staff interface
         flash(message, category='error')
         return jsonify({
             'status': 'error',
             'message': message,
-            'action': 'ALREADY_ISSUED',  # ✅ Return string instead of Enum
+            'action': 'ALREADY_ISSUED',
             'room_number': key.room_number,
-            'current_holder': f'{last_log.student.fname} {last_log.student.lname}',
+            'current_holder': f'{current_holder.fname} {current_holder.lname}',
+            'requesting_student': f'{student.fname} {student.lname}',
             'timestamp': datetime.utcnow().isoformat()
         }), 400
     
 
-def send_key_wanted_notification(student, room_number):
-    #last student who issued the key
-    last_issue_log  = KeyLog.query.filter_by(
+def send_key_wanted_notification(requesting_student, room_number):
+    """
+    Notify current key holder that someone else wants the key.
+    """
+    last_issue_log = KeyLog.query.filter_by(
         action=KeyLog.KeyAction.ISSUED,
-        room_number = room_number
-        ).order_by(KeyLog.timestamp.desc()).first() # type: ignore
+        room_number=room_number
+    ).order_by(KeyLog.timestamp.desc()).first() # type: ignore
     
-    if not last_issue_log:
-        return None  # No issuance found for this room
+    if not last_issue_log or not last_issue_log.student:
+        print(f"[WARNING] No issuance record found for room {room_number}")
+        return None
 
-    msg = Message(
-        'Key Wanted Notification',
-        sender='noreply@yourdomain.com',
-        recipients=[last_issue_log.student.email]
-    )
-    msg.body = f'''
-    Dear {last_issue_log.student.fname} {last_issue_log.student.lname},
+    try:
+        msg = Message(
+            'Key Return Request',
+            sender='noreply@yourdomain.com',
+            recipients=[last_issue_log.student.email]
+        )
+        msg.body = f'''Dear {last_issue_log.student.fname} {last_issue_log.student.lname},
 
-    The key for room {room_number} that you had checked out is been looked for by {student.fname} {student.lname}.
-    Please return it as soon as possible.
+The key for room {room_number} that you currently have checked out is needed by {requesting_student.fname} {requesting_student.lname}.
 
-    Best regards,
-    Key Management System
-    '''
-    mail.send(msg)
+Please return it to the front desk as soon as possible.
+
+Best regards,
+Key Management System
+'''
+        mail.send(msg)
+        print(f"[EMAIL] Sent key wanted notification to {last_issue_log.student.email}")
+    except Exception as e:
+        print(f"[ERROR] Failed to send email: {str(e)}")
+        raise
   
   
 def send_key_issued_notification(student, room_number):
-    #notify other roommates when a key is taken
-    student_id = student.student_id
-    room_mates = Student.query.filter(
+    """
+    Notify roommates when a key is checked out.
+    """
+    roommates = Student.query.filter(
         Student.room_number == room_number, 
-        Student.student_id != student_id
-        ).all()
+        Student.student_id != student.student_id
+    ).all()
     
-    for mate in room_mates:
-        msg = Message(
-            'Key Wanted Notification',
-            sender='noreply@yourdomain.com',
-            recipients=[mate.email]
-        )
-        msg.body = f'''
-        Dear {mate.fname} {mate.lname},
+    if not roommates:
+        print(f"[INFO] No roommates found for room {room_number}")
+        return
+    
+    for mate in roommates:
+        try:
+            msg = Message(
+                'Room Key Checked Out',
+                sender='noreply@yourdomain.com',
+                recipients=[mate.email]
+            )
+            msg.body = f'''Dear {mate.fname} {mate.lname},
 
-        The key for room {room_number} has been taken by {student.fname, student.lname}.
+The key for room {room_number} has been checked out by {student.fname} {student.lname}.
 
-        Best regards,
-        Key Management System
-        '''
-        mail.send(msg)
-        
-# @keys.route('/key_logs')
-# @login_required
-# def key_logs():
-#     logs = KeyLog.query.order_by(KeyLog.timestamp.desc()).all() # type: ignore
-#     return jsonify([{
-#         'id': log.id,
-#         'room_number': log.room_number,
-#         'student_name': f'{log.student.fname} {log.student.lname}',
-#         'action': log.action,
-#         'timestamp': log.timestamp.isoformat(),
-#         'staff_name': f'{log.duty_session.staff.fname} {log.duty_session.staff.lname}'
-#     } for log in logs])
-    
-    
-# .desc() is showing errors and they are said the code is correct but the Pylance is raising an error so we ignored the error
+Best regards,
+Key Management System
+'''
+            mail.send(msg)
+            print(f"[EMAIL] Sent key issued notification to {mate.email}")
+        except Exception as e:
+            print(f"[ERROR] Failed to send email to {mate.email}: {str(e)}")

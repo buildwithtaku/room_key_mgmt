@@ -9,14 +9,12 @@
 
 body {
     display: flex;
-    justify-content: space-around; /* space between description and form */
-    justify-content: center;
+    justify-content: space-between; /* pushes left and right */
     align-items: center;
     min-height: 100vh;
-    background: url('../images/bg.jpg') no-repeat center center/cover;
-    padding: 0 70px;
+    background: url('../images/Chapel.jpg') no-repeat center center/cover;
+    padding: 0 100px;
     background-attachment: fixed;
-    background-size: cover;
 }
 
 .description {
@@ -24,7 +22,6 @@ body {
     font-size: 28px;
     font-weight: 700;
     line-height: 1.4;
-    margin-left: 70px;
     color: black;
 }
 
@@ -33,8 +30,8 @@ body {
     padding: 40px;
     background: #fff;
     border-radius: 10px;
-    box-shadow: 0 15px 25px rgba(0,0,0,.6);
-    float: left;   
+    box-shadow: 0 15px 25px rgba(0,0,0,.6); 
+    margin: 0 0 0 50px;  
 }
 
 .wrapper-img {

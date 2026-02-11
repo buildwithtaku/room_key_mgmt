@@ -9,16 +9,16 @@
         <tr>
             <th scope="col" style="color: black">student_ID</th>
             <th scope="col" style="color: black">room_number</th>
-            <th scope="col" style="color: black">action</th>
+            <th scope="col" style="color: black">description</th>
             <th scope="col" style="color: black">timestamp</th>
         </tr>
     </thead>
     <tbody>
-        {%for logs in recent_logs%}
+        {%for logs in recent_logs%}     
         <tr>
             <td>{{logs.student_id}}</td>
             <td>{{logs.room_number}}</td>
-            <td>{{logs.action}}$</td>
+            <td>{{logs.action.value}}</td>
             <td>{{logs.timestamp}}</td>
             <td>
                 <button class="btn btn-outline btn-info">View</button>
