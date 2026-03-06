@@ -19,10 +19,10 @@ def home():
 def dashboard():
     #Get page number from URL (?page=1)
     page = request.args.get('page', 1, type=int)
-    per_page = 50 # Number of logs to show per page
+    per_page = 20 # Number of logs to show per page
     # Get paginated logs, 50 per page
     pagination = KeyLog.query.order_by(KeyLog.timestamp.desc()).paginate(page=page, per_page=per_page, error_out=False) # type: ignore
-    return render_template('dashboard.html', user=current_user, recent_logs=pagination)
+    return render_template('dashboard.html', user=current_user, recent_logs=pagination.items, pagination=pagination)
 
 @views.route('/return-keys', methods=['GET', 'POST'])
 @login_required

@@ -1,29 +1,188 @@
-{%extends "base.html"%}
+{% extends "base.html" %}
 
-{%block title%}Dashboard{%endblock%}
+{% block title %}Dashboard{% endblock %}
 
-{%block content%} <h3>Staff: {{current_user.fname}} {{current_user.lname}}</h3>
-<br>
-<table class="table table-hover">
-    <thead>
-        <tr>
-            <th scope="col" style="color: black">student_ID</th>
-            <th scope="col" style="color: black">room_number</th>
-            <th scope="col" style="color: black">description</th>
-            <th scope="col" style="color: black">timestamp</th>
-        </tr>
-    </thead>
-    <tbody>
-        {%for logs in recent_logs%}     
-        <tr>
-            <td>{{logs.student_id}}</td>
-            <td>{{logs.room_number}}</td>
-            <td>{{logs.action.value}}</td>
-            <td>{{logs.timestamp}}</td>
-            <td>
-                <button class="btn btn-outline btn-info">View</button>
-        </tr>
-        {%endfor%}
-    </tbody>
-</table>
-{%endblock%}
+{% block content %}
+<div class="mt-4">
+    <!-- Header Section -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2><i class="fa fa-history"></i> Key Activity Dashboard</h2>
+            <p class="text-muted">Staff: {{ user.fname }} {{ user.lname }}</p>
+        </div>
+        <div>
+            {% if pagination %}
+            <span class="badge badge-primary badge-pill">
+                Total Logs: {{ pagination.total }}
+            </span>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Table -->
+    {% if recent_logs %}
+    <div class="card">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="thead-dark">
+                        <tr>
+                            <th scope="col">Student ID</th>
+                            <th scope="col">Room Number</th>
+                            <th scope="col">Action</th>
+                            <th scope="col">Timestamp</th>
+                            <th scope="col">Details</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for log in recent_logs %}     
+                        <tr>
+                            <td>{{ log.student_id }}</td>
+                            <td>
+                                <span class="badge badge-info">{{ log.room_number }}</span>
+                            </td>
+                            <td>
+                                {% if log.action.value == 'ISSUED' %}
+                                    <span class="badge badge-success">
+                                        <i class="fa fa-key"></i> {{ log.action.value }}
+                                    </span>
+                                {% else %}
+                                    <span class="badge badge-warning">
+                                        <i class="fa fa-undo"></i> {{ log.action.value }}
+                                    </span>
+                                {% endif %}
+                            </td>
+                            <td>{{ log.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                            <td>
+                                <button class="btn btn-sm btn-outline-info" 
+                                        data-toggle="modal" 
+                                        data-target="#detailModal{{ log.id }}">
+                                    <i class="fa fa-eye"></i> View
+                                </button>
+                            </td>
+                        </tr>
+                        
+                        <!-- Detail Modal for each log -->
+                        <div class="modal fade" id="detailModal{{ log.id }}" tabindex="-1" role="dialog">
+                            <div class="modal-dialog" role="document">
+                                <div class="modal-content">
+                                    <div class="modal-header bg-dark text-white">
+                                        <h5 class="modal-title">
+                                            <i class="fa fa-info-circle"></i> Activity Details
+                                        </h5>
+                                        <button type="button" class="close text-white" data-dismiss="modal">
+                                            <span>&times;</span>
+                                        </button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <h6><strong>Student Information:</strong></h6>
+                                        <p>
+                                            <strong>ID:</strong> {{ log.student_id }}<br>
+                                            <strong>Name:</strong> {{ log.student.fname }} {{ log.student.lname }}<br>
+                                            <strong>Email:</strong> {{ log.student.email or 'N/A' }}<br>
+                                            <strong>Room:</strong> {{ log.room_number }}
+                                        </p>
+                                        
+                                        <h6><strong>Action Details:</strong></h6>
+                                        <p>
+                                            <strong>Action:</strong> {{ log.action.value }}<br>
+                                            <strong>Timestamp:</strong> {{ log.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}
+                                        </p>
+                                        
+                                        <h6><strong>Staff on Duty:</strong></h6>
+                                        <p>
+                                            <strong>Name:</strong> {{ log.duty_session.staff.fname }} {{ log.duty_session.staff.lname }}<br>
+                                            <strong>Session Start:</strong> {{ log.duty_session.start_time.strftime('%Y-%m-%d %H:%M:%S') }}
+                                        </p>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-dismiss="modal">
+                                            Close
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <!-- Pagination Section -->
+        {% if pagination and pagination.pages > 1 %}
+        <div class="card-footer">
+            <nav aria-label="Page navigation">
+                <ul class="pagination justify-content-center mb-0">
+                    <!-- Previous Button -->
+                    {% if pagination.has_prev %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ pagination.prev_num }}" aria-label="Previous">
+                            <i class="fa fa-chevron-left"></i> Previous
+                        </a>
+                    </li>
+                    {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link">
+                            <i class="fa fa-chevron-left"></i> Previous
+                        </span>
+                    </li>
+                    {% endif %}
+                    
+                    <!-- Page Numbers -->
+                    {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                        {% if p %}
+                            {% if p == pagination.page %}
+                            <li class="page-item active">
+                                <span class="page-link">{{ p }}</span>
+                            </li>
+                            {% else %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ p }}">{{ p }}</a>
+                            </li>
+                            {% endif %}
+                        {% else %}
+                            <li class="page-item disabled">
+                                <span class="page-link">...</span>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+                    
+                    <!-- Next Button -->
+                    {% if pagination.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ pagination.next_num }}" aria-label="Next">
+                            Next <i class="fa fa-chevron-right"></i>
+                        </a>
+                    </li>
+                    {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link">
+                            Next <i class="fa fa-chevron-right"></i>
+                        </span>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            
+            <!-- Page Info -->
+            <p class="text-center text-muted mt-3 mb-0">
+                Showing 
+                <strong>{{ pagination.per_page * (pagination.page - 1) + 1 }}</strong> 
+                to 
+                <strong>{{ [pagination.per_page * pagination.page, pagination.total] | min }}</strong> 
+                of 
+                <strong>{{ pagination.total }}</strong> 
+                entries
+            </p>
+        </div>
+        {% endif %}
+    </div>
+    
+    {% else %}
+    <div class="alert alert-info">
+        <i class="fa fa-info-circle"></i> No activity logs yet. Scan a QR code to get started!
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
