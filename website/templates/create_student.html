@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+
+{% block title %}Create Student{% endblock %}
+
+{% block content %}
+<!-- Link to external CSS -->
+<link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+
+<!-- Boxicons for icons -->
+<link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
+
+<style>
+    .container-create-student {
+        max-width: 600px;
+        margin: 50px auto;
+        padding: 30px;
+        background-color: white;
+        border-radius: 10px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+
+    .container-create-student h2 {
+        text-align: center;
+        color: #ac2525;
+        margin-bottom: 30px;
+        font-weight: bold;
+    }
+
+    .form-group-custom {
+        margin-bottom: 20px;
+    }
+
+    .form-group-custom label {
+        display: block;
+        margin-bottom: 8px;
+        color: #333;
+        font-weight: 500;
+    }
+
+    .form-group-custom input,
+    .form-group-custom textarea {
+        width: 100%;
+        padding: 10px 12px;
+        border: 2px solid #ddd;
+        border-radius: 5px;
+        font-size: 1rem;
+        font-family: 'Segoe UI', sans-serif;
+        box-sizing: border-box;
+        transition: border-color 0.3s;
+    }
+
+    .form-group-custom input:focus,
+    .form-group-custom textarea:focus {
+        outline: none;
+        border-color: #ac2525;
+        box-shadow: 0 0 5px rgba(172, 37, 37, 0.3);
+    }
+
+    .form-group-custom small {
+        display: block;
+        margin-top: 5px;
+        color: #666;
+        font-size: 0.85rem;
+    }
+
+    .btn-submit {
+        width: 100%;
+        padding: 12px;
+        background-color: #ac2525;
+        color: white;
+        border: none;
+        border-radius: 5px;
+        font-size: 1rem;
+        font-weight: bold;
+        cursor: pointer;
+        transition: background-color 0.3s;
+    }
+
+    .btn-submit:hover {
+        background-color: #8b1d1d;
+    }
+
+    .alert {
+        margin-bottom: 20px;
+    }
+
+    .form-group-custom .required {
+        color: #ac2525;
+    }
+</style>
+
+<div class="container-create-student">
+    <h2>Create New Student</h2>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ 'danger' if category == 'error' else 'success' }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <form method="POST" action="{{ url_for('views.create_student') }}">
+        
+        <div class="form-group-custom">
+            <label for="student_id">Student ID <span class="required">*</span></label>
+            <input 
+                type="number" 
+                id="student_id" 
+                name="student_id" 
+                placeholder="Enter student ID"
+                required
+                min="1"
+            >
+            <small>Unique identifier for the student</small>
+        </div>
+
+        <div class="form-group-custom">
+            <label for="fname">First Name <span class="required">*</span></label>
+            <input 
+                type="text" 
+                id="fname" 
+                name="fname" 
+                placeholder="Enter first name"
+                required
+                maxlength="30"
+            >
+            <small>Maximum 30 characters</small>
+        </div>
+
+        <div class="form-group-custom">
+            <label for="lname">Last Name <span class="required">*</span></label>
+            <input 
+                type="text" 
+                id="lname" 
+                name="lname" 
+                placeholder="Enter last name"
+                required
+                maxlength="30"
+            >
+            <small>Maximum 30 characters</small>
+        </div>
+
+        <div class="form-group-custom">
+            <label for="room_number">Room Number <span class="required">*</span></label>
+            <input 
+                type="text" 
+                id="room_number" 
+                name="room_number" 
+                placeholder="Enter room number"
+                required
+                maxlength="3"
+            >
+            <small>Maximum 3 characters (e.g., 101, 205)</small>
+        </div>
+
+        <div class="form-group-custom">
+            <label for="email">Email Address</label>
+            <input 
+                type="email" 
+                id="email" 
+                name="email" 
+                placeholder="Enter email address (optional)"
+                maxlength="254"
+            >
+            <small>Optional. Maximum 254 characters</small>
+        </div>
+
+        <button type="submit" class="btn-submit">Create Student</button>
+    </form>
+
+    <div style="text-align: center; margin-top: 20px;">
+        <a href="{{ url_for('views.dashboard') }}" style="color: #ac2525; text-decoration: none;">
+            Back to Dashboard
+        </a>
+    </div>
+</div>
+
+{% endblock %}

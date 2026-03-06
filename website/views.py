@@ -11,13 +11,18 @@ views = Blueprint('views', __name__)
 @login_required
 def home():
     recent_logs = KeyLog.query.order_by(KeyLog.timestamp.desc()).limit(5).all() # type: ignore
-    return render_template('home.html', user=current_user, recent_logs=recent_logs)
+    keys = Key.query.all() # type: ignore
+    return render_template('home.html', user=current_user, recent_logs=recent_logs, keys=keys)
 
 @views.route('/dashboard')
 @login_required
 def dashboard():
-    recent_logs = KeyLog.query.order_by(KeyLog.timestamp.desc()).all() # type: ignore
-    return render_template('dashboard.html', user=current_user, recent_logs=recent_logs)
+    #Get page number from URL (?page=1)
+    page = request.args.get('page', 1, type=int)
+    per_page = 50 # Number of logs to show per page
+    # Get paginated logs, 50 per page
+    pagination = KeyLog.query.order_by(KeyLog.timestamp.desc()).paginate(page=page, per_page=per_page, error_out=False) # type: ignore
+    return render_template('dashboard.html', user=current_user, recent_logs=pagination)
 
 @views.route('/return-keys', methods=['GET', 'POST'])
 @login_required
@@ -121,3 +126,75 @@ Key Management System
 @login_required
 def generate_qr():
     return render_template('generate_qr.html', user=current_user)
+
+@views.route('/create-student', methods=['GET', 'POST'])
+@login_required
+def create_student():
+    if request.method == 'POST':
+        # Get form data
+        student_id = request.form.get('student_id', '')
+        fname = request.form.get('fname', '').strip()
+        lname = request.form.get('lname', '').strip()
+        room_number = request.form.get('room_number', '').strip()
+        email = request.form.get('email', '').strip() or None
+        
+        # Validate required fields
+        if not all([student_id, fname, lname, room_number]):
+            flash('All required fields must be filled.', category='error')
+            return redirect(url_for('views.create_student'))
+        
+        # Validate student_id is a valid integer
+        try:
+            student_id = int(student_id)
+        except ValueError:
+            flash('Student ID must be a valid number.', category='error')
+            return redirect(url_for('views.create_student'))
+        
+        # Check if student already exists
+        existing_student = Student.query.filter_by(student_id=student_id).first()
+        if existing_student:
+            flash(f'Student with ID {student_id} already exists.', category='error')
+            return redirect(url_for('views.create_student'))
+        
+        # Validate field lengths
+        if len(fname) > 30:
+            flash('First name must be 30 characters or less.', category='error')
+            return redirect(url_for('views.create_student'))
+        
+        if len(lname) > 30:
+            flash('Last name must be 30 characters or less.', category='error')
+            return redirect(url_for('views.create_student'))
+        
+        if len(room_number) > 3:
+            flash('Room number must be 3 characters or less.', category='error')
+            return redirect(url_for('views.create_student'))
+        
+        if email and len(email) > 254:
+            flash('Email must be 254 characters or less.', category='error')
+            return redirect(url_for('views.create_student'))
+        
+        # Validate email format if provided
+        if email and '@' not in email:
+            flash('Please enter a valid email address.', category='error')
+            return redirect(url_for('views.create_student'))
+        
+        # Create new student
+        try:
+            new_student = Student(
+                student_id=student_id,
+                fname=fname,
+                lname=lname,
+                room_number=room_number,
+                email=email
+            )
+            db.session.add(new_student)
+            db.session.commit()
+            flash(f'Student {fname} {lname} (ID: {student_id}) created successfully!', category='success')
+            return redirect(url_for('views.create_student'))
+        except Exception as e:
+            db.session.rollback()
+            flash(f'Error creating student: {str(e)}', category='error')
+            return redirect(url_for('views.create_student'))
+    
+    # GET request - show form
+    return render_template('create_student.html', user=current_user)

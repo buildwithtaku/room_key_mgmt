@@ -9,20 +9,15 @@
 
 body {
     display: flex;
-    justify-content: space-between; /* pushes left and right */
+    justify-content: center;
     align-items: center;
     min-height: 100vh;
     background: url('../images/Chapel.jpg') no-repeat center center/cover;
-    padding: 0 100px;
     background-attachment: fixed;
 }
 
 .description {
-    flex: 1;
-    font-size: 28px;
-    font-weight: 700;
-    line-height: 1.4;
-    color: black;
+    display: none;
 }
 
 .wrapper {
@@ -31,7 +26,6 @@ body {
     background: #fff;
     border-radius: 10px;
     box-shadow: 0 15px 25px rgba(0,0,0,.6); 
-    margin: 0 0 0 50px;  
 }
 
 .wrapper-img {
@@ -139,21 +133,12 @@ body {
 /* Responsive adjustments */
 @media (max-width: 992px) {
     body {
-        flex-direction: column;
         padding: 40px 20px;
-    }
-    
-    .description {
-        margin-left: 0;
-        margin-bottom: 30px;
-        text-align: center;
-        font-size: 24px;
     }
     
     .wrapper {
         width: 100%;
         max-width: 400px;
-        float: none;
     }
 }
 
